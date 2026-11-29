@@ -1,13 +1,15 @@
-<h1 align="center">⚡☁️ Atividade individual 1: Serverless <br> Infraestrutura de Software <br> ADS · CESAR School · 2026.2</h1>
+<h1 align="center">⚡☁️ Atividade individual 1: Serverless <br>
+Infraestrutura de Software · ADS · CESAR School · 2026.2</h1>
 
-**Autor:** Lucas Paguetti Pereira  
+**Discente:** Lucas Paguetti Pereira  
+**Docente:** Raoni Monteiro de Oliveira  
 **Entrega:** 24/11/2026, 19h15  
 **Caminho escolhido:** A (AWS SAM CLI local, sem conta na AWS).  
-**Vídeo:** ...
+**Vídeo:** <a href="https://youtu.be/Q3XRgKPVRQ0"><img src="https://img.shields.io/badge/-Youtube-111827?style=flat-square&logo=youtube&logoColor=red" alt="Vídeo da atividade 1 no YouTube"/></a>
 
-A função recebe um pedido de guia de transporte de uma requisição do Rota Vital e devolve a guia.
-Serve para observar na prática o cold start, a reutilização do ambiente de execução, a falta de estado
-garantido entre chamadas e o limite de tempo.
+**Contexto dentro do Rota Vital 🩸**: A função recebe um pedido de guia de transporte de uma requisição do Rota Vital
+e devolve a guia. Serve para observar na prática o cold start, a reutilização do ambiente de execução, a falta de
+estado garantido entre chamadas e o limite de tempo.
 
 <h2 align="center" id="tecnologias"> ⛏️💻 Tecnologias Utilizadas: <br>
 <img src="https://img.shields.io/badge/Stack-111827?style=flat&logo=python&logoColor=3776AB" height="22"/>
@@ -26,10 +28,12 @@ garantido entre chamadas e o limite de tempo.
   <img src="https://img.shields.io/badge/-TOML-111827?style=flat-square&logo=toml&logoColor=white"/>
   <img src="https://img.shields.io/badge/-JSON-111827?style=flat-square&logo=json&logoColor=white"/>
   <img src="https://img.shields.io/badge/-cURL-111827?style=flat-square&logo=curl&logoColor=white"/>
-  <img src="https://img.shields.io/badge/-Zsh-111827?style=flat-square&logo=zsh&logoColor=F15A24"/> <br>
+  <img src="https://img.shields.io/badge/-Zsh-111827?style=flat-square&logo=zsh&logoColor=F15A24"/>
+  <img src="https://img.shields.io/badge/-Terminal_do_macOS-111827?style=flat-square&logo=apple&logoColor=white"/> <br>
   <img src="https://img.shields.io/badge/-Git-111827?style=flat-square&logo=git&logoColor=F05032"/>
   <img src="https://img.shields.io/badge/-GitHub-111827?style=flat-square&logo=github&logoColor=white"/>
-  <img src="https://img.shields.io/badge/-GitHub_Desktop-111827?style=flat-square&logo=github&logoColor=purple"/> <br>
+  <img src="https://img.shields.io/badge/-GitHub_Desktop-111827?style=flat-square&logo=github&logoColor=purple"/>
+  <img src="https://img.shields.io/badge/-Youtube-111827?style=flat-square&logo=youtube&logoColor=red"/> <br>
 </p>
 
 O projeto foi criado com `sam init` (AWS Quick Start, Hello World, Python 3.12, pacote zip) e com a
@@ -48,12 +52,25 @@ atividade1-serverless/
 │   ├── events/pedido.json        # evento gerado com sam local generate-event
 │   ├── template.yaml             # função, rota POST /guias e Timeout: 3
 │   └── samconfig.toml            # sem o warm_containers = "EAGER" do sam init
-├── evidencias/                   # log .txt e imagem .png de cada passo
+├── evidencias/                   # log .txt e imagem .png de cada passo e a tela do Rota Vital
 └── README.md
 ```
 
+<h2 align="center" id="contexto"> 🩸 Contexto no Rota Vital: <br>
+<img src="https://img.shields.io/badge/-Projeto_do_grupo-111827?style=flat&logo=openjdk&logoColor=red" height="22"/>
+</h2>
+
+Dentro do Rota Vital, o hospital pede hemocomponentes pela tela de requisição. O passo seguinte, emitir a guia de
+transporte das bolsas, ainda não existe no sistema. É esse passo que a função simula: recebe o `requisicaoId`, o
+`hospital` e as `bolsas` e devolve a guia `G-` + `requisicaoId`.
+
+<p align="center">
+  <img src="evidencias/08-rotavital-requisicao.png" width="800" alt="Tela de requisição de hemocomponente do Rota Vital, com hemocomponente, tipo sanguíneo, ala de destino, quantidade e nível de urgência"/><br>
+  <sub>Tela de requisição de hemocomponente do Rota Vital.</sub>
+</p>
+
 <h2 align="center" id="como-funciona"> 🧭 Como Funciona: <br>
-<img src="https://img.shields.io/badge/-Fluxo-111827?style=flat&logo=mermaid&logoColor=FF3670" height="22"/>
+<img src="https://img.shields.io/badge/-Fluxo_Mermaid-111827?style=flat&logo=mermaid&logoColor=FF3670" height="22"/>
 </h2>
 
 ```mermaid
@@ -67,63 +84,93 @@ A função pode ser chamada de dois jeitos: direto com um evento (`sam local inv
 `sam local start-api` fazendo o papel do API Gateway. Nos dois casos ela roda dentro de um container Docker com a
 imagem do runtime do Lambda. O handler ([`app.py`](guia-transporte/hello_world/app.py)) faz cinco coisas, nesta ordem:
 
-1. Soma 1 ao `contador`, uma variável global que só sobrevive se o ambiente de execução for reaproveitado.
-2. Lê o `body` e, se ele vier com `isBase64Encoded`, decodifica antes do `json.loads`.
-3. Sem `requisicaoId`, devolve **HTTP 400**.
-4. Com `"demorar": true`, espera 5 segundos, mais que o `Timeout: 3` do [`template.yaml`](guia-transporte/template.yaml).
-5. Devolve **HTTP 201** com a guia e o campo `invocacaoNesteAmbiente`, que é o valor do contador.
+1. Soma 1 ao `contador` ([linha 7](guia-transporte/hello_world/app.py#L7)), uma variável global
+   ([linha 3](guia-transporte/hello_world/app.py#L3)) que só sobrevive se o ambiente de execução for reaproveitado.
+2. Lê o `body` e, se ele vier com `isBase64Encoded`, decodifica antes do `json.loads`
+   ([linhas 10 a 12](guia-transporte/hello_world/app.py#L10-L12)).
+3. Sem `requisicaoId`, devolve **HTTP 400** ([linhas 14 a 16](guia-transporte/hello_world/app.py#L14-L16)).
+4. Com `"demorar": true`, espera 5 segundos ([linhas 18 e 19](guia-transporte/hello_world/app.py#L18-L19)), mais que
+   o `Timeout: 3` do [`template.yaml`](guia-transporte/template.yaml) ([linha 9](guia-transporte/template.yaml#L9)).
+5. Devolve **HTTP 201** com a guia e o campo `invocacaoNesteAmbiente`, que é o valor do contador
+   ([linhas 21 a 25](guia-transporte/hello_world/app.py#L21-L25)).
 
 <h2 align="center" id="como-rodar"> 🚀 Como Rodar: <br>
 <img src="https://img.shields.io/badge/-Passo_a_passo-111827?style=flat&logo=zsh&logoColor=F15A24" height="22"/>
 </h2>
 
-Pré-requisitos: Docker aberto, SAM CLI e Python 3.12 instalados.
+**Pré-requisitos**: Docker aberto, SAM CLI e Python 3.12 instalados.
 
-```bash
+<details>
+<summary>📸 Ver as versões das ferramentas usadas</summary>
+<br>
+<p align="center">
+  <img src="evidencias/00-ambiente.png" width="800" alt="Docker 29.7.2 (aarch64), SAM CLI 1.166.2 e Python 3.12.14"/><br>
+  <sub>Docker 29.7.2 (aarch64), SAM CLI 1.166.2 e Python 3.12.14, em 06/11/2026.</sub>
+</p>
+</details>
+
+Tudo roda no Terminal do macOS (zsh), em duas janelas, uma para cada papel. Abra cada janela com ⌘N (ou uma aba
+com ⌘T).
+
+| Terminal/Janela | Papel | O que roda? |
+| --- | --- | --- |
+| **T1 · API** | API Gateway local | `sam local start-api`, que fica mostrando o log de cada invocação |
+| **T2 · comandos** | build, evento e chamadas HTTP | `sam build`, `sam local invoke` e `curl` |
+
+**T2 · comandos: build.**
+
+```zsh
 cd atividade1-serverless/guia-transporte
 sam build
 ```
 
-**Invocação com evento (Passo 3).** Rode duas vezes e compare os tempos:
+**T2 · comandos: invocação com evento (Passo 3).** Rode duas vezes e compare os tempos:
 
-```bash
+```zsh
 time sam local invoke -e events/pedido.json
 ```
 
 O evento `events/pedido.json` foi gerado com:
 
-```bash
+```zsh
 sam local generate-event apigateway aws-proxy --method POST --path guias \
     --body '{"requisicaoId":"R-001","hospital":"H-Recife","bolsas":["O-NEG-0142"]}' \
     > events/pedido.json
 ```
 
-**Chamada HTTP (Passo 4).** Em um terminal suba a API; em outro, faça a chamada três vezes:
+**T1 · API: subir o API Gateway local (Passo 4).**
 
-```bash
+```zsh
+cd atividade1-serverless/guia-transporte
 sam local start-api
 ```
 
-```bash
-curl -X POST http://127.0.0.1:3000/guias -H "Content-Type: application/json" \
-    -d '{"requisicaoId":"R-002","hospital":"H-Caruaru"}'
+**T2 · comandos: chamada HTTP três vezes.**
+
+```zsh
+for i in 1 2 3; do
+  curl -X POST http://127.0.0.1:3000/guias -H "Content-Type: application/json" \
+      -d '{"requisicaoId":"R-002","hospital":"H-Caruaru"}'
+  echo
+done
 ```
 
-Depois pare o servidor com Ctrl+C e repita com o reaproveitamento ligado:
+**T1 · API: com reaproveitamento.** Pare o servidor com Ctrl+C, suba de novo com a flag abaixo e repita o laço no T2:
 
-```bash
+```zsh
 sam local start-api --warm-containers LAZY
 ```
 
-**Limite de tempo (Passo 5).** Com o `Timeout: 3` que está no `template.yaml`:
+**T2 · comandos: limite de tempo (Passo 5).** Com o `Timeout: 3` que está no `template.yaml`:
 
-```bash
+```zsh
 curl -X POST http://127.0.0.1:3000/guias -H "Content-Type: application/json" \
     -d '{"requisicaoId":"R-003","demorar":true}'
 ```
 
-Depois mude para `Timeout: 10`, rode `sam build`, suba a API de novo e repita. O repositório fica com
-`Timeout: 3` de propósito, para o experimento poder ser refeito desde o início.
+Depois mude para `Timeout: 10`, rode `sam build` no T2, suba a API de novo no T1 e repita. Sem o `sam build`, o
+`sam local` continua usando o template antigo, que fica em `.aws-sam/build/`. O repositório fica com `Timeout: 3`
+de propósito, para o experimento poder ser refeito desde o início.
 
 <h2 align="center" id="diferencas"> ⚠️ Diferenças em Relação ao PDF: <br>
 <img src="https://img.shields.io/badge/-Ajustes-111827?style=flat&logo=python&logoColor=3776AB" height="22"/>
@@ -166,8 +213,9 @@ essa configuração do `samconfig.toml`.
 <img src="https://img.shields.io/badge/-Medi%C3%A7%C3%B5es-111827?style=flat&logo=docker&logoColor=2496ED" height="22"/>
 </h2>
 
-Tudo abaixo vem dos arquivos em [`evidencias/`](evidencias/). As imagens foram geradas a partir dos logs `.txt`;
-clique em uma delas para ver em tamanho real.
+Tudo abaixo vem dos arquivos em [`evidencias/`](evidencias/). As imagens foram geradas a partir dos logs `.txt` e
+não são capturas de tela, mas eu rodei o roteiro ao vivo no terminal durante a gravação do
+[vídeo](https://youtu.be/Q3XRgKPVRQ0); clique em uma delas para ver em tamanho real.
 
 ### 1️⃣ Invocação com evento (Passo 3)
 
@@ -313,17 +361,23 @@ requisições a cada ambiente novo, exatamente o que o contador mostrou.
 
 | Arquivo | O que mostra | Imagem |
 | --- | --- | :---: |
-| [`00-ambiente`](evidencias/00-ambiente.txt) | Versões das ferramentas | [🖼️](evidencias/00-ambiente.png) |
-| [`01-falha-base64-handler-do-pdf`](evidencias/01-falha-base64-handler-do-pdf.txt) | Passo 3 com o handler original quebrando | [🖼️](evidencias/01-falha-base64-handler-do-pdf.png) |
-| [`02-invoke-com-evento`](evidencias/02-invoke-com-evento.txt) | Três invocações com evento, com os tempos | [🖼️](evidencias/02-invoke-com-evento.png) |
-| [`03-http-sem-warm`](evidencias/03-http-sem-warm.txt) | HTTP sem reaproveitamento e validação 400 | [🖼️](evidencias/03-http-sem-warm.png) |
-| [`04-http-warm-lazy`](evidencias/04-http-warm-lazy.txt) | HTTP com `LAZY` | [🖼️](evidencias/04-http-warm-lazy.png) |
-| [`05-samconfig-eager-do-sam-init`](evidencias/05-samconfig-eager-do-sam-init.txt) | Efeito do `EAGER` que o `sam init` gera | [🖼️](evidencias/05-samconfig-eager-do-sam-init.png) |
-| [`06-timeout-3s`](evidencias/06-timeout-3s.txt) | Erro de tempo limite e contador reiniciado | [🖼️](evidencias/06-timeout-3s.png) |
-| [`07-timeout-10s`](evidencias/07-timeout-10s.txt) | Mesma chamada com `Timeout: 10` | [🖼️](evidencias/07-timeout-10s.png) |
+| [`00-ambiente`](evidencias/00-ambiente.txt) | Versões das ferramentas | <a href="evidencias/00-ambiente.png"><img src="evidencias/00-ambiente.png" width="220" alt="Versões das ferramentas"/></a> |
+| [`01-falha-base64-handler-do-pdf`](evidencias/01-falha-base64-handler-do-pdf.txt) | Passo 3 com o handler original quebrando | <a href="evidencias/01-falha-base64-handler-do-pdf.png"><img src="evidencias/01-falha-base64-handler-do-pdf.png" width="220" alt="Handler do PDF quebrando com o body em base64"/></a> |
+| [`02-invoke-com-evento`](evidencias/02-invoke-com-evento.txt) | Três invocações com evento, com os tempos | <a href="evidencias/02-invoke-com-evento.png"><img src="evidencias/02-invoke-com-evento.png" width="220" alt="Três invocações com evento"/></a> |
+| [`03-http-sem-warm`](evidencias/03-http-sem-warm.txt) | HTTP sem reaproveitamento e validação 400 | <a href="evidencias/03-http-sem-warm.png"><img src="evidencias/03-http-sem-warm.png" width="220" alt="HTTP sem reaproveitamento"/></a> |
+| [`04-http-warm-lazy`](evidencias/04-http-warm-lazy.txt) | HTTP com `LAZY` | <a href="evidencias/04-http-warm-lazy.png"><img src="evidencias/04-http-warm-lazy.png" width="220" alt="HTTP com LAZY"/></a> |
+| [`05-samconfig-eager-do-sam-init`](evidencias/05-samconfig-eager-do-sam-init.txt) | Efeito do `EAGER` que o `sam init` gera | <a href="evidencias/05-samconfig-eager-do-sam-init.png"><img src="evidencias/05-samconfig-eager-do-sam-init.png" width="220" alt="Efeito do EAGER do sam init"/></a> |
+| [`06-timeout-3s`](evidencias/06-timeout-3s.txt) | Erro de tempo limite e contador reiniciado | <a href="evidencias/06-timeout-3s.png"><img src="evidencias/06-timeout-3s.png" width="220" alt="Timeout de 3 s"/></a> |
+| [`07-timeout-10s`](evidencias/07-timeout-10s.txt) | Mesma chamada com `Timeout: 10` | <a href="evidencias/07-timeout-10s.png"><img src="evidencias/07-timeout-10s.png" width="220" alt="Timeout de 10 s"/></a> |
 
-Cada arquivo `.txt` traz o log completo. O `.png` de mesmo nome é uma imagem gerada a partir desse log, para leitura
-rápida; não é uma captura de tela.
+Cada arquivo `.txt` traz o log da execução de 06/11/2026. O `.png` de mesmo nome é uma imagem gerada a partir desse
+log, para leitura rápida; não é uma captura de tela.
+
+Imagem do Rota Vital:
+
+| Imagem | O que mostra |
+| --- | --- |
+| [`08-rotavital-requisicao.png`](evidencias/08-rotavital-requisicao.png) | Tela de requisição de hemocomponente do Rota Vital |
 
 <h2 align="center" id="fontes"> 📚 Fontes: <br>
 <img src="https://img.shields.io/badge/-Documenta%C3%A7%C3%A3o-111827?style=flat&logo=readthedocs&logoColor=8CA1AF" height="22"/>
@@ -343,4 +397,5 @@ Declaração conforme a PO-CESAR-021.
 - **Finalidade:** instalar as ferramentas, executar os passos no meu computador e coletar os logs; investigar os dois
   problemas descritos acima e propor a correção do handler; gerar as imagens a partir dos logs; redigir este README e
   o rascunho das respostas; preparar o roteiro do vídeo.
-- **Como validei:** ...
+- **Como validei:** gravei o [vídeo](https://youtu.be/Q3XRgKPVRQ0) executando eu mesmo, ao vivo, o roteiro no
+  Terminal do macOS.

@@ -9,11 +9,11 @@ def lambda_handler(event, context):
 
     if (event.get("isBase64Encoded")):  
         corpo = base64.b64decode(corpo)
-    pedido = json.loads(corpo)
+    pedido = json.mloads(corpo)
 
     if ("requisicaoId" not in pedido):
-        return {"statusCode": 400,
-                "body": json.dumps({"erro": "requisicaoId obrigatório"})}
+        return {"statusCode": 400, 
+        "body": json.dumps({"erro": "requisicaoId obrigatório"})}
     
     if pedido.get("demorar"):
         time.sleep(5)
